@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Ahmediye · Panel</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0e1a;color:#e2e8f0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  .box{max-width:420px;padding:28px;text-align:center}
+  h1{font-size:20px;margin:0 0 8px} p{color:#94a3b8;font-size:14px;line-height:1.5}
+  a{color:#38bdf8} .err{color:#fca5a5}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>CYBER CONTROL</h1>
+  <p id="msg">Güncel panel adresi bulunuyor…</p>
+</div>
+<script>
+// Bu sayfa hiçbir şey saklamaz. DuckDNS'teki "cc1 url=..." kaydını herkese açık DNS-over-HTTPS ile okur
+// ve tarayıcıyı panelin güncel adresine yönlendirir. Böylece telefonda kayıtlı bu link hiç değişmez.
+const HOST = "ahmediye.duckdns.org";
+const DOH = ["https://dns.google/resolve?name=" + HOST + "&type=TXT", "https://cloudflare-dns.com/dns-query?name=" + HOST + "&type=TXT"];
+const msg = document.getElementById("msg");
+function parse(j) {
+  for (const a of (j.Answer || [])) {
+    if (a.type !== 16) continue;
+    const t = String(a.data || "").replace(/^"+|"+$/g, "").replace(/" "/g, "").trim();
+    if (!t.startsWith("cc1 url=")) continue;
+    const u = t.slice(8).trim();
+    try { const x = new URL(u); if (x.protocol === "https:") return u.replace(/\/+$/, ""); } catch (e) {}
+  }
+  return null;
+}
+(async () => {
+  for (const d of DOH) {
+    try {
+      const r = await fetch(d + "&_=" + Date.now(), { headers: { accept: "application/dns-json" }, cache: "no-store" });
+      if (!r.ok) continue;
+      const u = parse(await r.json());
+      if (u) { msg.textContent = "Panele yönlendiriliyor…"; location.replace(u + "/"); return; }
+    } catch (e) {}
+  }
+  msg.innerHTML = '<span class="err">Panel adresi bulunamadı.</span> Sunucu dizüstü kapalı veya internete bağlı olmayabilir. Birkaç dakika sonra sayfayı yenileyin.';
+})();
+</script>
+</body>
+</html>
